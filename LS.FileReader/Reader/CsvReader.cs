@@ -1,11 +1,10 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using LS.FileReader.Helper;
 using LS.FileReader.Interfaces;
 using LS.FileReader.Models;
 using Microsoft.AspNetCore.Http;
-using System.Linq;
 
 namespace LS.FileReader.Reader
 {
@@ -22,44 +21,32 @@ namespace LS.FileReader.Reader
             using var stream = file.OpenReadStream();
             using var reader = new StreamReader(stream, Encoding.UTF8);
 
-            var headerLine = reader.ReadLine();
-            if (string.IsNullOrWhiteSpace(headerLine))
+            using var records = Rfc4180.ReadRecords(reader).GetEnumerator();
+
+            if (!records.MoveNext() || Rfc4180.IsBlank(records.Current))
                 return result;
 
-            var headers = headerLine.Split(',').Select(h => h.Trim()).ToList();
+            var headers = Normalize(records.Current);
             var propMap = PropertyMappingCache.Build<T>();
-            int rowIndex = 1;
 
-            while (!reader.EndOfStream)
+            // RowIndex counts **records**, not physical lines: a quoted field may span line breaks,
+            // and the number has to point at the row the user sees in the spreadsheet.
+            var rowIndex = 1;
+
+            while (records.MoveNext())
             {
                 rowIndex++;
-                var line = reader.ReadLine();
-                if (string.IsNullOrWhiteSpace(line)) continue;
 
-                var values = line.Split(',');
+                var values = records.Current;
+                if (Rfc4180.IsBlank(values))
+                    continue;
+
                 var item = new T();
-                bool hasError = false;
-                string error = null;
 
-                for (int i = 0; i < headers.Count && i < values.Length; i++)
-                {
-                    var header = headers[i];
-                    if (!propMap.TryGetValue(header, out var prop)) continue;
-
-                    if (!TypeConversionHelper.TryConvert(values[i], prop.Type, out var val))
-                    {
-                        hasError = true;
-                        error = $"Row {rowIndex}, Column '{header}' parse failed.";
-                        break;
-                    }
-
-                    prop.Setter(item, val);
-                }
-
-                if (hasError)
-                    result.ErrorRows.Add(new FileImportError(rowIndex, error));
-                else
+                if (TryMap(headers, values, propMap, item, rowIndex, out var error))
                     result.Data.Add(item);
+                else
+                    result.ErrorRows.Add(new FileImportError(rowIndex, error!));
             }
 
             result.RowCount = result.Data.Count;
@@ -71,49 +58,80 @@ namespace LS.FileReader.Reader
             using var stream = file.OpenReadStream();
             using var reader = new StreamReader(stream, Encoding.UTF8);
 
-            var headerLine = await reader.ReadLineAsync();
-            if (string.IsNullOrWhiteSpace(headerLine))
-                yield break;
+            List<string>? headers = null;
+            Dictionary<string, PropertyBinding>? propMap = null;
+            var rowIndex = 0;
 
-            var headers = headerLine.Split(',').Select(h => h.Trim()).ToList();
-            var propMap = PropertyMappingCache.Build<T>();
-            int rowIndex = 1;
-
-            while (!reader.EndOfStream)
+            await foreach (var values in Rfc4180.ReadRecordsAsync(reader))
             {
-                var line = await reader.ReadLineAsync();
                 rowIndex++;
-                if (string.IsNullOrWhiteSpace(line)) continue;
 
-                var values = line.Split(',');
-                var item = new T();
-                string error = null;
-                bool hasError = false;
-
-                for (int i = 0; i < headers.Count && i < values.Length; i++)
+                if (headers == null)
                 {
-                    var header = headers[i];
-                    if (!propMap.TryGetValue(header, out var prop)) continue;
+                    if (Rfc4180.IsBlank(values))
+                        yield break;
 
-                    if (!TypeConversionHelper.TryConvert(values[i], prop.Type, out var val))
-                    {
-                        hasError = true;
-                        error = $"Row {rowIndex}, Column '{header}' parse failed.";
-                        break;
-                    }
-
-                    prop.Setter(item, val);
+                    headers = Normalize(values);
+                    propMap = PropertyMappingCache.Build<T>();
+                    continue;
                 }
+
+                if (Rfc4180.IsBlank(values))
+                    continue;
+
+                var item = new T();
+                var mapped = TryMap(headers, values, propMap!, item, rowIndex, out var error);
 
                 yield return new StreamRowResult<T>
                 {
                     RowIndex = rowIndex,
                     ColumnCount = headers.Count,
-                    IsSuccess = !hasError,
-                    Data = hasError ? default : item,
-                    Error = error
+                    IsSuccess = mapped,
+                    Data = mapped ? item : default!,
+                    Error = error!
                 };
             }
         }
- }
+
+        private static List<string> Normalize(List<string> headerRecord)
+        {
+            var headers = new List<string>(headerRecord.Count);
+
+            foreach (var header in headerRecord)
+                headers.Add(header.Trim());
+
+            return headers;
+        }
+
+        /// <summary>
+        /// Both readers map through here, so "which column feeds which property" and the wording of
+        /// the failure exist exactly once.
+        /// </summary>
+        private static bool TryMap<T>(
+            List<string> headers,
+            List<string> values,
+            Dictionary<string, PropertyBinding> propMap,
+            T item,
+            int rowIndex,
+            out string? error)
+        {
+            for (var i = 0; i < headers.Count && i < values.Count; i++)
+            {
+                var header = headers[i];
+                if (!propMap.TryGetValue(header, out var binding))
+                    continue;
+
+                if (!TypeConversionHelper.TryConvert(values[i], binding.Type, out var val))
+                {
+                    error = $"Row {rowIndex}, Column '{header}' parse failed.";
+                    return false;
+                }
+
+                binding.Setter(item!, val);
+            }
+
+            error = null;
+            return true;
+        }
+    }
 }
