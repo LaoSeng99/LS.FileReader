@@ -8,16 +8,17 @@
 
 	  <!-- NuGet metadata -->
 	  <PackageId>LS.FileReader</PackageId>
-	  <Version>1.0.2</Version>
+	  <Version>1.1.0</Version>
 	  <Authors>Laoseng</Authors>
 	  <Company>LS.Tools</Company>
 	  <Description>
 		  A lightweight C# utility that simplifies importing structured data from CSV, Excel (XLSX), and JSON files
-		  into strongly-typed models using attributes and streaming support.
+		  into strongly-typed models using attributes and streaming support, and writing those models back out as
+		  RFC 4180 CSV under the same column names.
 		  Powered by ExcelDataReader for efficient XLSX parsing.
 		  Created with AI-assisted engineering support.
 	  </Description>
-	  <PackageTags>file-reader;csv;excel;xlsx;json;import;streaming;attribute-mapping</PackageTags>
+	  <PackageTags>file-reader;file-writer;csv;excel;xlsx;json;import;export;streaming;attribute-mapping</PackageTags>
 	  <PackageLicenseExpression>MIT</PackageLicenseExpression>
 	  <Copyright>
 		  Copyright (c) 2025 Laoseng. Built with OpenAI ChatGPT assistance.
