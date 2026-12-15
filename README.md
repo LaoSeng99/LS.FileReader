@@ -1,6 +1,6 @@
 # ![Icon](https://raw.githubusercontent.com/LaoSeng99/LS.FileReader/refs/heads/main/LS.FileReader/icon.png) LS.FileReader
 
-**A lightweight C# utility to read CSV, Excel (XLSX), and JSON files into strongly-typed models using attribute-based mapping and optional streaming support — and to write those models back out as CSV under the same column names.**
+**A lightweight C# utility to read CSV, Excel (XLSX), and JSON files into strongly-typed models using attribute-based mapping and optional streaming support — and to write those models back out as CSV or XLSX under the same column names.**
 
 - ✅ Supports `.csv`, `.xlsx`, `.json`
 - ✅ Attribute-based property mapping
@@ -13,7 +13,8 @@
 - ✅ Culture-invariant parsing and formatting
 - ✅ Built with clean architecture & extensibility
 - ✨ Created with AI-assisted engineering (OpenAI ChatGPT)
-- ⚙️ Powered by [ExcelDataReader](https://github.com/ExcelDataReader/ExcelDataReader)
+- ⚙️ Powered by [ExcelDataReader](https://github.com/ExcelDataReader/ExcelDataReader) (xlsx reading) and [DocumentFormat.OpenXml](https://github.com/dotnet/Open-XML-SDK) (xlsx writing)
+- 🎯 Targets `netstandard2.0` and `net8.0`
 
 ---
 
@@ -61,6 +62,10 @@ Optional attribute properties, all backward compatible:
 ### 2. Use `ILsFileReader.Read<T>()` to fully load and parse the file
 
 ```csharp
+using LS.FileReader.Reader;   // LsFileReader
+using LS.FileReader.Writer;   // LsFileWriter
+using LS.FileReader.Models;   // FileImportResult, XlsxOptions
+
 var reader = new LsFileReader();
 
 var result = reader.Read<PersonDto>(formFile); // Supports .csv, .xlsx, .json
@@ -104,6 +109,9 @@ await foreach (var row in reader.ReadAsync<PersonDto>(formFile))
     }
 }
 ```
+
+`ReadAsync<T>(formFile, sheetName)` picks the xlsx sheet the same way `Read<T>()` does. If a required header is
+missing, the stream yields a single failed row (`RowIndex` 1, one entry in `row.Errors` per missing column) and stops.
 
 ---
 
@@ -219,7 +227,7 @@ rows extends it. A `Lists` key that matches no property throws `ArgumentExceptio
 
 - All file reads are limited to **10MB** to avoid memory spikes.
 - Property names are matched case-insensitively to headers or aliases.
-- Internally uses `System.Text.Json` for JSON and `ExcelDataReader` for Excel files.
+- Internally uses `System.Text.Json` for JSON, `ExcelDataReader` to read Excel files and `DocumentFormat.OpenXml` to write them.
 
 ### Cell values
 
@@ -251,6 +259,7 @@ rows extends it. A `Lists` key that matches no property throws `ArgumentExceptio
 
 | Version | Change                                                                                                                                                                     |
 | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `2.0.1` | README shipped inside the package. Nullable annotations: `StreamRowResult.Error`, `FileImportResult.Author` and `LastModifiedBy` are now `string?`; `FileName`/`ContentType` default to `""`. No behaviour change. |
 | `2.0.0` | **Breaking:** xlsx reads one sheet only (`sheetName` or the first) instead of every sheet; `ErrorRows` has one entry per bad cell, not per row (`FailureRowsCount` still counts rows); `ILsFileReader`/`ILsFileWriter` gained members. Added `WriteXlsxTemplate<T>()` / `WriteXlsx<T>()`, `Required`/`Order`/`Format`/`Description`/`Example`/`ListStrict` on `HeaderColumnAttribute`, `MissingHeaders`/`UnknownHeaders`, `FileImportError.Column`, `Read<T>(Stream, fileName)`, `DateOnly`/`TimeOnly`, `net8.0` target. Fixed: `sheetName` was ignored; xlsx values went through the server culture; xlsx streaming yielded the header row as data. |
 | `1.1.0` | Added `ILsFileWriter.WriteCsv<T>()`. CSV parsing rewritten to RFC 4180 (previously `line.Split(',')`, which silently shifted columns when a field held a comma). Blank cells on optional properties are now `null` instead of failing the whole row. Culture-invariant number/date handling; lenient booleans. |
 | `1.0.2` | Performance tuning.                                                                                                                                                          |

@@ -97,7 +97,7 @@ namespace LS.FileReader.Tests
         {
             using var doc = Open(_writer.WriteXlsxTemplate<TestShipment>(OptionsWithLists()));
 
-            var sheets = doc.WorkbookPart!.Workbook.Sheets!.Elements<Sheet>().ToList();
+            var sheets = doc.WorkbookPart!.Workbook!.Sheets!.Elements<Sheet>().ToList();
 
             Assert.Equal(new[] { "Data", "Instructions", "Lists" }, sheets.Select(s => s.Name!.Value));
             Assert.Null(sheets[0].State);
@@ -137,7 +137,7 @@ namespace LS.FileReader.Tests
         {
             using var doc = Open(_writer.WriteXlsxTemplate<TestShipment>(OptionsWithLists()));
 
-            var validations = DataSheet(doc).Worksheet.Descendants<DataValidation>().ToList();
+            var validations = DataSheet(doc).Worksheet!.Descendants<DataValidation>().ToList();
 
             Assert.Equal(2, validations.Count);
 
@@ -169,8 +169,8 @@ namespace LS.FileReader.Tests
         {
             using var doc = Open(_writer.WriteXlsxTemplate<TestShipment>());
 
-            var formats = doc.WorkbookPart!.WorkbookStylesPart!.Stylesheet.CellFormats!.Elements<CellFormat>().ToList();
-            var columns = DataSheet(doc).Worksheet.Descendants<Column>().ToList();
+            var formats = doc.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.CellFormats!.Elements<CellFormat>().ToList();
+            var columns = DataSheet(doc).Worksheet!.Descendants<Column>().ToList();
 
             uint NumFmtOf(int columnNumber) =>
                 formats[(int)columns.Single(c => c.Min!.Value == columnNumber).Style!.Value].NumberFormatId!.Value;
@@ -179,7 +179,7 @@ namespace LS.FileReader.Tests
             Assert.Equal(49u, NumFmtOf(2));
 
             var dateFmtId = NumFmtOf(3);
-            var dateFmt = doc.WorkbookPart.WorkbookStylesPart.Stylesheet.NumberingFormats!
+            var dateFmt = doc.WorkbookPart.WorkbookStylesPart.Stylesheet!.NumberingFormats!
                 .Elements<NumberingFormat>().Single(f => f.NumberFormatId!.Value == dateFmtId);
             Assert.Equal("yyyy-mm-dd", dateFmt.FormatCode!.Value);
         }
@@ -189,7 +189,7 @@ namespace LS.FileReader.Tests
         {
             using var doc = Open(_writer.WriteXlsxTemplate<TestShipment>());
 
-            var ignored = DataSheet(doc).Worksheet.Descendants<IgnoredError>().Single();
+            var ignored = DataSheet(doc).Worksheet!.Descendants<IgnoredError>().Single();
 
             Assert.True(ignored.NumberStoredAsText!.Value);
             Assert.Contains("B2:B1001", ignored.SequenceOfReferences!.InnerText);
@@ -200,8 +200,8 @@ namespace LS.FileReader.Tests
         {
             using var doc = Open(_writer.WriteXlsxTemplate<TestShipment>());
 
-            var formats = doc.WorkbookPart!.WorkbookStylesPart!.Stylesheet.CellFormats!.Elements<CellFormat>().ToList();
-            var header = DataSheet(doc).Worksheet.Descendants<Row>().First().Elements<Cell>().ToList();
+            var formats = doc.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.CellFormats!.Elements<CellFormat>().ToList();
+            var header = DataSheet(doc).Worksheet!.Descendants<Row>().First().Elements<Cell>().ToList();
 
             Assert.NotEqual(0u, formats[(int)header[0].StyleIndex!.Value].FillId!.Value);
             Assert.Equal(0u, formats[(int)header[1].StyleIndex!.Value].FillId!.Value);
@@ -213,7 +213,7 @@ namespace LS.FileReader.Tests
         {
             using var doc = Open(_writer.WriteXlsxTemplate<TestShipment>());
 
-            var pane = DataSheet(doc).Worksheet.Descendants<Pane>().Single();
+            var pane = DataSheet(doc).Worksheet!.Descendants<Pane>().Single();
 
             Assert.Equal(PaneStateValues.Frozen, pane.State!.Value);
             Assert.Equal("A2", pane.TopLeftCell!.Value);
@@ -228,7 +228,7 @@ namespace LS.FileReader.Tests
 
             using var doc = Open(_writer.WriteXlsx(rows, options));
 
-            var customer = DataSheet(doc).Worksheet.Descendants<DataValidation>().First();
+            var customer = DataSheet(doc).Worksheet!.Descendants<DataValidation>().First();
             Assert.Equal("A2:A6", customer.SequenceOfReferences!.InnerText);
         }
 
@@ -241,7 +241,7 @@ namespace LS.FileReader.Tests
 
             Assert.Equal(new[] { "Column", "Required", "Format", "Description", "Example" }, RowText(doc, sheet, 1));
             Assert.Equal(new[] { "Customer", "Yes", "Text. Pick from the dropdown", "Billing customer", "Acme Sdn Bhd" }, RowText(doc, sheet, 2));
-            Assert.Equal(10, sheet.Worksheet.Descendants<Row>().Count());
+            Assert.Equal(10, sheet.Worksheet!.Descendants<Row>().Count());
         }
 
         [Fact]
@@ -251,7 +251,7 @@ namespace LS.FileReader.Tests
 
             using var doc = Open(_writer.WriteXlsxTemplate<TestShipment>(options));
 
-            Assert.Equal(new[] { "Data" }, doc.WorkbookPart!.Workbook.Sheets!.Elements<Sheet>().Select(s => s.Name!.Value));
+            Assert.Equal(new[] { "Data" }, doc.WorkbookPart!.Workbook!.Sheets!.Elements<Sheet>().Select(s => s.Name!.Value));
         }
 
         [Fact]
@@ -262,8 +262,8 @@ namespace LS.FileReader.Tests
 
             using var doc = Open(_writer.WriteXlsxTemplate<TestShipment>(options));
 
-            Assert.Empty(DataSheet(doc).Worksheet.Descendants<DataValidation>());
-            Assert.DoesNotContain(doc.WorkbookPart!.Workbook.Sheets!.Elements<Sheet>(), s => s.Name == "Lists");
+            Assert.Empty(DataSheet(doc).Worksheet!.Descendants<DataValidation>());
+            Assert.DoesNotContain(doc.WorkbookPart!.Workbook!.Sheets!.Elements<Sheet>(), s => s.Name == "Lists");
         }
 
         [Fact]
@@ -295,20 +295,20 @@ namespace LS.FileReader.Tests
 
         private static WorksheetPart DataSheet(SpreadsheetDocument doc)
         {
-            var first = doc.WorkbookPart!.Workbook.Sheets!.Elements<Sheet>().First();
+            var first = doc.WorkbookPart!.Workbook!.Sheets!.Elements<Sheet>().First();
             return (WorksheetPart)doc.WorkbookPart.GetPartById(first.Id!.Value!);
         }
 
         private static WorksheetPart SheetByName(SpreadsheetDocument doc, string name)
         {
-            var sheet = doc.WorkbookPart!.Workbook.Sheets!.Elements<Sheet>().Single(s => s.Name == name);
+            var sheet = doc.WorkbookPart!.Workbook!.Sheets!.Elements<Sheet>().Single(s => s.Name == name);
             return (WorksheetPart)doc.WorkbookPart.GetPartById(sheet.Id!.Value!);
         }
 
         private static string[] RowText(SpreadsheetDocument doc, WorksheetPart part, int rowIndex)
         {
-            var strings = doc.WorkbookPart!.SharedStringTablePart!.SharedStringTable.Elements<SharedStringItem>().ToList();
-            var row = part.Worksheet.Descendants<Row>().Single(r => r.RowIndex!.Value == rowIndex);
+            var strings = doc.WorkbookPart!.SharedStringTablePart!.SharedStringTable!.Elements<SharedStringItem>().ToList();
+            var row = part.Worksheet!.Descendants<Row>().Single(r => r.RowIndex!.Value == rowIndex);
 
             return row.Elements<Cell>().Select(c => strings[int.Parse(c.CellValue!.Text)].InnerText).ToArray();
         }

@@ -6,11 +6,11 @@ namespace LS.FileReader.Models
 {
     public class FileImportResult<T>
     {
-        public string FileName { get; set; }
-        public string ContentType { get; set; }
+        public string FileName { get; set; } = string.Empty;
+        public string ContentType { get; set; } = string.Empty;
         public DateTime? CreatedAt { get; set; }
-        public string Author { get; set; }
-        public string LastModifiedBy { get; set; }
+        public string? Author { get; set; }
+        public string? LastModifiedBy { get; set; }
         public DateTime? ModifiedAt { get; set; }
 
         public int TotalRows => RowCount + FailureRowsCount;
@@ -35,10 +35,11 @@ namespace LS.FileReader.Models
         public int RowIndex { get; set; }
         public int ColumnCount { get; set; }
         public bool IsSuccess { get; set; }
-        public T Data { get; set; }
+        /// <summary><c>default</c> when <see cref="IsSuccess"/> is false.</summary>
+        public T Data { get; set; } = default!;
 
-        /// <summary><see cref="Errors"/> joined into one message.</summary>
-        public string Error { get; set; }
+        /// <summary><see cref="Errors"/> joined into one message; <c>null</c> on success.</summary>
+        public string? Error { get; set; }
 
         public List<FileImportError> Errors { get; set; } = new List<FileImportError>();
     }

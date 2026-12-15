@@ -1,4 +1,4 @@
-﻿
+
 using LS.FileReader.Attributes;
 
 namespace LS.FileReader.Tests.Dtos
@@ -6,7 +6,7 @@ namespace LS.FileReader.Tests.Dtos
     public class TestPerson
     {
         [HeaderColumn("Name", "FullName")]
-        public string Name { get; set; }
+        public string? Name { get; set; }
 
         [HeaderColumn("Age")]
         public int Age { get; set; }
