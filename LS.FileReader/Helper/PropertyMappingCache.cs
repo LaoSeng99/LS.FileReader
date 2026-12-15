@@ -15,7 +15,14 @@ namespace LS.FileReader.Helper
             Prop = prop;
             Setter = setter;
             Type = type;
+            Header = HeaderColumnMap.HeaderOf(prop);
+            Required = prop.GetCustomAttribute<HeaderColumnAttribute>()?.Required ?? false;
         }
+
+        /// <summary>Canonical header, as writers emit it and as <c>MissingHeaders</c> reports it.</summary>
+        internal string Header { get; }
+
+        internal bool Required { get; }
 
         internal PropertyInfo Prop { get; }
 

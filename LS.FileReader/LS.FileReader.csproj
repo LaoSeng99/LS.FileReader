@@ -1,21 +1,22 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>netstandard2.0</TargetFramework>
+    <TargetFrameworks>netstandard2.0;net8.0</TargetFrameworks>
 	  <LangVersion>8.0</LangVersion>
 	  <Nullable>enable</Nullable>
 	  <GeneratePackageOnBuild>true</GeneratePackageOnBuild>
 
 	  <!-- NuGet metadata -->
 	  <PackageId>LS.FileReader</PackageId>
-	  <Version>1.1.0</Version>
+	  <Version>2.0.0</Version>
 	  <Authors>Laoseng</Authors>
 	  <Company>LS.Tools</Company>
 	  <Description>
 		  A lightweight C# utility that simplifies importing structured data from CSV, Excel (XLSX), and JSON files
 		  into strongly-typed models using attributes and streaming support, and writing those models back out as
-		  RFC 4180 CSV under the same column names.
-		  Powered by ExcelDataReader for efficient XLSX parsing.
+		  RFC 4180 CSV or as XLSX import templates and exports (dropdowns, text/date column formats, instructions sheet)
+		  under the same column names.
+		  Powered by ExcelDataReader for XLSX parsing and DocumentFormat.OpenXml for XLSX writing.
 		  Created with AI-assisted engineering support.
 	  </Description>
 	  <PackageTags>file-reader;file-writer;csv;excel;xlsx;json;import;export;streaming;attribute-mapping</PackageTags>
@@ -30,6 +31,7 @@
 
 
 	<ItemGroup>
+    <PackageReference Include="DocumentFormat.OpenXml" Version="3.5.1" />
     <PackageReference Include="ExcelDataReader" Version="3.7.0" />
     <PackageReference Include="ExcelDataReader.DataSet" Version="3.7.0" />
     <PackageReference Include="Microsoft.AspNetCore.Http.Features" Version="5.0.17" />
@@ -40,9 +42,8 @@
 
 
 	<ItemGroup>
-	  <None Update="icon.png" Pack="true" PackagePath="\">
-	    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-	  </None>
+	  <None Remove="icon.png" />
+	  <None Include="icon.png" Pack="true" PackagePath="\" />
 	</ItemGroup>
 
 </Project>

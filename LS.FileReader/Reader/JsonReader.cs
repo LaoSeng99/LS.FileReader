@@ -11,16 +11,15 @@ namespace LS.FileReader.Reader
 {
     internal class JsonReader : IFormatReader
     {
-        public FileImportResult<T> Read<T>(IFormFile file) where T : new()
+        public FileImportResult<T> Read<T>(Stream stream, string fileName, string? contentType, string? sheetName) where T : new()
         {
             var result = new FileImportResult<T>
             {
-                FileName = file.FileName,
-                ContentType = file.ContentType ?? "application/json"
+                FileName = fileName,
+                ContentType = contentType ?? "application/json"
             };
 
-            using var stream = file.OpenReadStream();
-            using var reader = new StreamReader(stream, Encoding.UTF8);
+            using var reader = new StreamReader(stream, Encoding.UTF8, true, 1024, leaveOpen: true);
             var content = reader.ReadToEnd();
 
             try
@@ -41,7 +40,7 @@ namespace LS.FileReader.Reader
             return result;
         }
 
-        public IAsyncEnumerable<StreamRowResult<T>> ReadStream<T>(IFormFile file) where T : new()
+        public IAsyncEnumerable<StreamRowResult<T>> ReadStream<T>(Func<Stream> open, string? sheetName) where T : new()
         {
             throw new NotImplementedException("Streaming JSON is not supported yet. Consider reading the whole file instead.");
         }

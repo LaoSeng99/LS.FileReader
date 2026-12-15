@@ -9,15 +9,8 @@ namespace LS.FileReader.Helper
     [EditorBrowsable(EditorBrowsableState.Never)]
     internal static class TypeConversionHelper
     {
-        /// <summary>
-        /// Convert one raw cell into the target property type.
-        /// </summary>
-        /// <remarks>
-        /// A blank cell means "no value", not "bad value". For <see cref="string"/> and
-        /// <see cref="Nullable{T}"/> targets that is a successful <c>null</c>; only a
-        /// non-nullable value type has nowhere to put it, so blank stays an error there.
-        /// Parsing is culture-invariant: the same file must import the same way on every machine.
-        /// </remarks>
+        /// <summary>Blank is a successful <c>null</c> for nullable targets and an error only for non-nullable
+        /// value types. Parsing is culture-invariant so a file imports the same on every machine.</summary>
         internal static bool TryConvert(string? input, Type type, out object? value)
         {
             var underlying = Nullable.GetUnderlyingType(type);
@@ -40,6 +33,10 @@ namespace LS.FileReader.Helper
                 if (target == typeof(decimal)) { value = decimal.Parse(text, NumberStyles.Number, CultureInfo.InvariantCulture); return true; }
                 if (target == typeof(DateTime)) { value = DateTime.Parse(text, CultureInfo.InvariantCulture, DateTimeStyles.None); return true; }
                 if (target.IsEnum) { value = Enum.Parse(target, text, true); return true; }
+#if NET6_0_OR_GREATER
+                if (target == typeof(DateOnly)) { value = ParseDateOnly(text); return true; }
+                if (target == typeof(TimeOnly)) { value = ParseTimeOnly(text); return true; }
+#endif
 
                 value = Convert.ChangeType(text, target, CultureInfo.InvariantCulture);
                 return true;
@@ -73,6 +70,26 @@ namespace LS.FileReader.Helper
                     throw new FormatException($"'{text}' is not a valid boolean value.");
             }
         }
+
+#if NET6_0_OR_GREATER
+        private static DateOnly ParseDateOnly(string text)
+        {
+            if (DateOnly.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+                return date;
+
+            // xlsx date cells arrive as "yyyy-MM-ddTHH:mm:ss"; the time part is dropped.
+            return DateOnly.FromDateTime(DateTime.Parse(text, CultureInfo.InvariantCulture, DateTimeStyles.None));
+        }
+
+        private static TimeOnly ParseTimeOnly(string text)
+        {
+            if (TimeOnly.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.None, out var time))
+                return time;
+
+            // xlsx time cells arrive as a full timestamp on Excel's 1899-12-30 epoch.
+            return TimeOnly.FromDateTime(DateTime.Parse(text, CultureInfo.InvariantCulture, DateTimeStyles.None));
+        }
+#endif
 
         private static object? GetDefault(Type type)
         {

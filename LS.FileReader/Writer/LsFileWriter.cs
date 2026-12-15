@@ -5,6 +5,7 @@ using System.IO;
 using System.Text;
 using LS.FileReader.Helper;
 using LS.FileReader.Interfaces;
+using LS.FileReader.Models;
 
 namespace LS.FileReader.Writer
 {
@@ -47,6 +48,19 @@ namespace LS.FileReader.Writer
             }
 
             writer.Flush();
+        }
+
+        public byte[] WriteXlsxTemplate<T>(XlsxOptions? options = null)
+        {
+            return XlsxWriter.Write<T>(new List<T>(), options ?? new XlsxOptions());
+        }
+
+        public byte[] WriteXlsx<T>(IEnumerable<T> rows, XlsxOptions? options = null)
+        {
+            if (rows == null)
+                throw new ArgumentNullException(nameof(rows));
+
+            return XlsxWriter.Write(rows, options ?? new XlsxOptions());
         }
 
         private static void WriteRecord(TextWriter writer, List<string> values)
