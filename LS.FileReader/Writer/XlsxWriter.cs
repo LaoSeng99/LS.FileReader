@@ -30,6 +30,7 @@ namespace LS.FileReader.Writer
         private const uint StyleText = 3;
         private const uint StyleDate = 4;
         private const uint StyleInteger = 5;
+        private const uint StyleWrap = 6;
 
         internal static byte[] Write<T>(IEnumerable<T> rows, XlsxOptions options)
         {
@@ -253,7 +254,7 @@ namespace LS.FileReader.Writer
                 for (var i = 0; i < texts.Length; i++)
                 {
                     if (!string.IsNullOrEmpty(texts[i]))
-                        row.Append(StringCell(Reference(i, rowIndex), texts[i]!, StyleDefault, strings));
+                        row.Append(StringCell(Reference(i, rowIndex), texts[i]!, StyleWrap, strings));
                 }
 
                 sheetData.Append(row);
@@ -314,7 +315,9 @@ namespace LS.FileReader.Writer
                     new CellFormat { NumberFormatId = 0, FontId = 1, FillId = 2, BorderId = 0, FormatId = 0, ApplyFont = true, ApplyFill = true },
                     new CellFormat { NumberFormatId = TextFormatId, FontId = 0, FillId = 0, BorderId = 0, FormatId = 0, ApplyNumberFormat = true },
                     new CellFormat { NumberFormatId = DateFormatId, FontId = 0, FillId = 0, BorderId = 0, FormatId = 0, ApplyNumberFormat = true },
-                    new CellFormat { NumberFormatId = IntegerFormatId, FontId = 0, FillId = 0, BorderId = 0, FormatId = 0, ApplyNumberFormat = true }) { Count = 6 },
+                    new CellFormat { NumberFormatId = IntegerFormatId, FontId = 0, FillId = 0, BorderId = 0, FormatId = 0, ApplyNumberFormat = true },
+                    new CellFormat(new Alignment { WrapText = true, Vertical = VerticalAlignmentValues.Top })
+                        { NumberFormatId = 0, FontId = 0, FillId = 0, BorderId = 0, FormatId = 0, ApplyAlignment = true }) { Count = 7 },
                 new CellStyles(new CellStyle { Name = "Normal", FormatId = 0, BuiltinId = 0 }) { Count = 1 });
         }
 

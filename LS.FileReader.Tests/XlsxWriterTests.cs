@@ -245,6 +245,22 @@ namespace LS.FileReader.Tests
         }
 
         [Fact]
+        public void Instructions_body_wraps_long_text_and_header_does_not()
+        {
+            using var doc = Open(_writer.WriteXlsxTemplate<TestShipment>(OptionsWithLists()));
+
+            var formats = doc.WorkbookPart!.WorkbookStylesPart!.Stylesheet!.CellFormats!.Elements<CellFormat>().ToList();
+            var rows = SheetByName(doc, "Instructions").Worksheet!.Descendants<Row>().ToList();
+
+            bool Wraps(Cell cell) => cell.StyleIndex != null && formats[(int)cell.StyleIndex.Value].Alignment?.WrapText?.Value == true;
+
+            Assert.DoesNotContain(rows[0].Elements<Cell>(), Wraps);
+            Assert.All(rows.Skip(1).SelectMany(r => r.Elements<Cell>()), c => Assert.True(Wraps(c)));
+            Assert.All(rows.Skip(1).SelectMany(r => r.Elements<Cell>()),
+                c => Assert.Equal(VerticalAlignmentValues.Top, formats[(int)c.StyleIndex!.Value].Alignment!.Vertical!.Value));
+        }
+
+        [Fact]
         public void Instructions_can_be_left_out()
         {
             var options = new XlsxOptions { IncludeInstructions = false };
